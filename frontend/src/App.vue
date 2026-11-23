@@ -1,8 +1,7 @@
-
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 
-const API_BASE = 'http://localhost:3000'
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 const API_URL = `${API_BASE}/api/libros`
 const API_SOLICITUDES = `${API_BASE}/api/solicitudes-reserva`
 const API_ADMIN = `${API_BASE}/api/admin`
@@ -580,7 +579,7 @@ onMounted(() => {
               id="correo-admin"
               v-model="correoAdmin"
               type="email"
-              autocomplete="username"
+              autocomplete="off"
               placeholder="Correo electrónico"
               required
             />
@@ -590,7 +589,7 @@ onMounted(() => {
               id="password-admin"
               v-model="passwordAdmin"
               type="password"
-              autocomplete="current-password"
+              autocomplete="new-password"
               placeholder="Contraseña"
               required
             />

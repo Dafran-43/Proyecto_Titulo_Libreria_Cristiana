@@ -17,14 +17,22 @@ app.use(cors({
 }))
 app.use(express.json({ limit: '20kb' }))
 
-// Conexion a PostgreSQL
-const pool = new Pool({
-  host: process.env.DB_HOST,
-  port: Number(process.env.DB_PORT || 5432),
-  database: process.env.DB_NAME,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD
-})
+// Conexion a PostgreSQL local o Neon.
+// Si DATABASE_URL esta definida en .env, se utiliza Neon.
+const pool = new Pool(
+  process.env.DATABASE_URL
+    ? {
+        connectionString: process.env.DATABASE_URL,
+        ssl: { rejectUnauthorized: true }
+      }
+    : {
+        host: process.env.DB_HOST,
+        port: Number(process.env.DB_PORT || 5432),
+        database: process.env.DB_NAME,
+        user: process.env.DB_USER,
+        password: process.env.DB_PASSWORD
+      }
+)
 
 // Sesiones persistentes en PostgreSQL (solo desarrollo local HTTP).
 if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 64) {
@@ -502,21 +510,49 @@ app.patch(
   }
 )
 
-// Iniciar servidor
+
+ // =====================================================
+ // INICIAR SERVIDOR Y VERIFICAR CONEXION CON NEON
+ // PROYECTO DE TITULO - LIBRERIA CRISTIANA
+ // =====================================================
+
 async function iniciarServidor() {
   try {
-    await pool.query('SELECT NOW()')
+    const resultado = await pool.query(`
+      SELECT
+        current_database() AS base_datos,
+        current_user AS usuario,
+        inet_server_addr() AS direccion_servidor
+    `);
 
-    console.log('Conexion a PostgreSQL realizada correctamente')
+    const conexion = resultado.rows[0];
+
+    console.log('========================================');
+    console.log('LIBRERIA CRISTIANA - PROYECTO IPLACEX');
+    console.log('========================================');
+    console.log('Base de datos:', conexion.base_datos);
+    console.log('Usuario PostgreSQL:', conexion.usuario);
+    console.log('Servidor PostgreSQL:', conexion.direccion_servidor);
+
+    if (process.env.DATABASE_URL) {
+      console.log('Conexion configurada mediante DATABASE_URL');
+    } else {
+      console.log('Conexion configurada con PostgreSQL local');
+    }
+
+    console.log('Conexion a PostgreSQL realizada correctamente');
 
     app.listen(PORT, () => {
-      console.log(`Servidor funcionando en http://localhost:${PORT}`)
-    })
+      console.log('========================================');
+      console.log(`Servidor funcionando en http://localhost:${PORT}`);
+      console.log(`Catalogo disponible en http://localhost:${PORT}/api/libros`);
+      console.log('========================================');
+    });
 
   } catch (error) {
-    console.error('Error de conexion a PostgreSQL:', error.message)
-    process.exitCode = 1
+    console.error('Error de conexion a PostgreSQL:', error.message);
+    process.exitCode = 1;
   }
 }
 
-iniciarServidor()
+iniciarServidor();
