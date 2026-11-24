@@ -10,9 +10,18 @@ const PgSession = require('connect-pg-simple')(session)
 
 const app = express()
 const PORT = process.env.PORT || 3000
+const esProduccion = process.env.NODE_ENV === 'production'
+
+if (esProduccion) {
+  app.set('trust proxy', 1)
+}
 
 app.use(cors({
-  origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
+  origin: [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'https://libreria-cristiana-web.onrender.com'
+  ],
   credentials: true
 }))
 app.use(express.json({ limit: '20kb' }))
@@ -50,11 +59,11 @@ app.use(session({
   resave: false,
   saveUninitialized: false,
   cookie: {
-    httpOnly: true,
-    secure: false, // Cambiar a true con HTTPS en produccion
-    sameSite: 'lax',
-    maxAge: 2 * 60 * 60 * 1000
-  }
+  httpOnly: true,
+  secure: esProduccion,
+  sameSite: esProduccion ? 'none' : 'lax',
+  maxAge: 2 * 60 * 60 * 1000
+}
 }))
 
 // Las rutas administrativas exigen una sesion iniciada.
@@ -193,7 +202,11 @@ app.post('/api/admin/logout', (req, res) => {
       console.error('Error al cerrar sesion:', error.message)
       return res.status(500).json({ mensaje: 'No se pudo cerrar la sesion' })
     }
-    res.clearCookie('libreria.sid', { httpOnly: true, sameSite: 'lax', secure: false })
+    res.clearCookie('libreria.sid', {
+  httpOnly: true,
+  sameSite: esProduccion ? 'none' : 'lax',
+  secure: esProduccion
+})
     res.json({ mensaje: 'Sesion cerrada correctamente' })
   })
 })
