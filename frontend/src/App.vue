@@ -110,7 +110,8 @@ async function cargarLibros() {
       descripcion: libro.descripcion || '',
       tema: libro.tema || libro.nombre_categoria || libro.categoria || '',
       autor: libro.autor || libro.nombre_autor || '',
-      imagen: libro.imagen_url || ''
+      imagen: libro.imagen_url || '',
+      stock: Number(libro.stock ?? 0)
     }))
   } catch (e) {
     console.error(e)
@@ -143,7 +144,7 @@ function recomendar(tema) {
     const texto = `${libro.titulo} ${libro.tema} ${libro.descripcion}`
       .toLocaleLowerCase('es')
 
-    return palabras.some(palabra => texto.includes(palabra))
+    return libro.stock > 0 && palabras.some(palabra => texto.includes(palabra))
   })
 
   recomendacion.value = encontrado
@@ -153,6 +154,7 @@ function recomendar(tema) {
 
 // Solicitudes de reserva
 function elegirReserva(libro) {
+  if (!(libro.stock > 0)) return
   libroReserva.value = libro
   mensajeReserva.value = ''
   errorReserva.value = false
@@ -173,6 +175,13 @@ async function enviarInteres() {
     !contactoReserva.value.trim()
   ) {
     mensajeReserva.value = 'Selecciona un libro y completa tus datos.'
+    errorReserva.value = true
+    return
+  }
+
+  const libroActual = libros.value.find(libro => libro.id === libroReserva.value.id)
+  if (!libroActual || !(libroActual.stock > 0)) {
+    mensajeReserva.value = 'Este libro no tiene stock disponible.'
     errorReserva.value = true
     return
   }
@@ -474,8 +483,11 @@ onMounted(() => {
               <p v-if="libro.autor"><strong>Autor:</strong> {{ libro.autor }}</p>
               <p>{{ libro.descripcion }}</p>
               <strong class="precio">{{ formatoPrecio(libro.precio) }}</strong>
-              <button type="button" @click="elegirReserva(libro)">
-                Me interesa reservar
+              <span class="stock" :class="libro.stock > 0 ? 'stock-disponible' : 'stock-agotado'">
+                {{ libro.stock > 0 ? `Disponible: ${libro.stock} unidades` : 'Agotado' }}
+              </span>
+              <button type="button" :disabled="!(libro.stock > 0)" @click="elegirReserva(libro)">
+                {{ libro.stock > 0 ? 'Me interesa reservar' : 'Sin stock' }}
               </button>
             </div>
           </article>
@@ -554,10 +566,11 @@ onMounted(() => {
         </p>
 
         <small>
-          Versión de prueba: las solicitudes se guardan en PostgreSQL.
-          La reserva no modifica automáticamente el inventario.
-          Utiliza datos ficticios durante las pruebas.
-        </small>
+  Las solicitudes de reserva están sujetas a disponibilidad.
+  El inventario se actualizará automáticamente una vez que
+  el administrador confirme la solicitud.
+  Utiliza datos ficticios durante las pruebas.
+</small>
       </section>
 
       <!-- Panel administrativo -->
@@ -926,6 +939,25 @@ button:disabled {
 .precio {
   font-size: 1.1rem;
   color: #254735;
+}
+
+.stock {
+  display: block;
+  padding: 8px 10px;
+  border-radius: 5px;
+  font-size: .85rem;
+  font-weight: bold;
+  text-align: center;
+}
+
+.stock-disponible {
+  background: #d9efdf;
+  color: #205b30;
+}
+
+.stock-agotado {
+  background: #f5d9d9;
+  color: #8c2525;
 }
 
 .tarjeta button {

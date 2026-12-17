@@ -20,3 +20,8 @@ Thumbs.db
 dist/
 **/dist/
 coverage/
+
+# Respaldos locales del proyecto
+/respaldos/
+/backend/server_antes_neon.js
+/backend/server_antes_stock.js
