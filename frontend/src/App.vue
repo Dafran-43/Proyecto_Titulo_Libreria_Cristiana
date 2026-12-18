@@ -96,7 +96,7 @@ async function cargarLibros() {
   error.value = ''
 
   try {
-    const respuesta = await fetch(API_URL)
+    const respuesta = await fetch(API_URL, { cache: 'no-store' })
     const datos = await leerRespuesta(respuesta)
 
     if (!Array.isArray(datos)) {
@@ -360,6 +360,7 @@ async function cambiarEstado(solicitud, nuevoEstado) {
     await leerRespuesta(respuesta)
 
     await cargarSolicitudes()
+    await cargarLibros()
 
     mensajeAdmin.value =
       `Solicitud N.º ${solicitud.id_solicitud} actualizada a "${nuevoEstado}".`
